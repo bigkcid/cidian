@@ -230,6 +230,8 @@
     color:var(--ink);cursor:pointer;font-family:"Iowan Old Style",Palatino,Georgia,serif;
   }
   .history button:hover{border-color:var(--soft);background:var(--hover)}
+  .history .hist-clear{margin-left:auto;border-color:transparent;background:transparent;color:var(--muted);font-family:inherit;font-size:12px;padding:4px 6px}
+  .history .hist-clear:hover{border-color:var(--line);background:var(--hover);color:var(--must)}
 
   .foot{margin-top:auto;padding-top:40px;font-size:12px;color:var(--muted);line-height:1.8;text-align:center}
   .foot b{color:var(--soft);font-weight:600}
@@ -274,13 +276,13 @@
              placeholder="输入或粘贴遇到的生词，边打边查…" aria-label="查词">
       <button class="clear" id="clear" hidden title="清空 (Esc)">×</button>
     </div>
-    <div class="rows" id="controls" hidden>
+    <div class="rows" id="controls">
       <div class="seg" id="modes">
         <button data-mode="prefix" class="on">开头匹配</button>
         <button data-mode="contains">包含</button>
         <button data-mode="meaning">搜释义</button>
       </div>
-      <div class="chips" id="cats"></div>
+      <div class="chips" id="cats" hidden></div>
     </div>
   </div>
 
@@ -294,15 +296,12 @@
   <section id="idle">
     <div class="history" id="history" hidden></div>
     <div class="help" id="help">
-      <b>怎么用</b>
-      <p>输入英文就能查，点一行看详情；切到「搜释义」可以输中文。</p>
-      <p>查不到时会提示原形或相近词。</p>
+      <p>输入英文查词，点一行看详情。</p>
     </div>
   </section>
 
   <footer class="foot">
-    数据来源：基础词背诵表 · 必考词背诵表 · 简单词背诵表 · 超纲词背诵表（PDF 文本解析）<br>
-    共 <b id="total">0</b> 条词条 · <b id="uniq">0</b> 个单词 · 快捷键 <span class="kbd">/</span> 聚焦，<span class="kbd">Esc</span> 清空 / 返回
+    共 <b id="total">0</b> 条词条 · <b id="uniq">0</b> 个单词 · <span class="kbd">/</span> 聚焦 · <span class="kbd">Esc</span> 清空 / 返回
   </footer>
 </div>
 
@@ -377,6 +376,7 @@ const idleEl = $("#idle");
 const histEl = $("#history");
 const clearBtn = $("#clear");
 const controls = $("#controls");
+const chipsEl = $("#cats");
 const themeBtn = $("#themeBtn");
 
 function esc(s) {
@@ -604,7 +604,8 @@ function render() {
   listwrap.hidden = true;
   emptyEl.hidden = true;
   clearBtn.hidden = !input.value;
-  controls.hidden = !q || state.view === "detail";
+  controls.hidden = false;
+  chipsEl.hidden = !q || state.view === "detail";
 
   if (!q) {
     document.body.classList.add("idle");
@@ -843,11 +844,18 @@ function record(word) {
 }
 function renderHistory() {
   const h = getHistory();
-  if (!h.length || input.value.trim()) { histEl.hidden = true; return; }
+  if (!h.length || input.value.trim()) { histEl.hidden = true; histEl.innerHTML = ""; return; }
   let html = "<span>最近查过</span>";
   h.forEach(function (w) { html += '<button data-word="' + esc(w) + '">' + esc(w) + "</button>"; });
+  html += '<button type="button" class="hist-clear" id="clearHist" title="清空历史记录">清空历史</button>';
   histEl.innerHTML = html;
   histEl.hidden = false;
+}
+function clearHistory() {
+  try { localStorage.setItem(HKEY, "[]"); } catch (e) {}
+  histEl.innerHTML = "";
+  histEl.hidden = true;
+  if (input.focus) input.focus();
 }
 
 /* ---------- 交互 ---------- */
@@ -1029,6 +1037,7 @@ emptyEl.addEventListener("click", function (ev) {
 });
 
 histEl.addEventListener("click", function (ev) {
+  if (ev.target.closest(".hist-clear")) { clearHistory(); return; }
   const b = ev.target.closest("button[data-word]");
   if (b) go(b.dataset.word);
 });
